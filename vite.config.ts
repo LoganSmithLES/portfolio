@@ -10,15 +10,16 @@
  *    the production HTML (GitHub Pages can't send custom HTTP headers, so a
  *    <meta> tag is the only option). Dev is left alone because Vite's hot
  *    reload needs inline scripts.
- *  - spaFallback: copies index.html to 404.html so deep links like
- *    /portfolio/blog/some-post still load the app on GitHub Pages.
+ *  - spaFallback: copies index.html to each page's address (cv/index.html,
+ *    blog/some-post/index.html...) so GitHub Pages serves them as normal
+ *    pages, and to 404.html so any other path still loads the app.
  *  - rssFeed: turns the Markdown posts in src/content/blog into /rss.xml so
  *    people can follow the blog without any social-media account, and writes
  *    /sitemap.xml (every page and published post) for search engines.
  */
 import react from "@vitejs/plugin-react";
 import { defineConfig, normalizePath, type Plugin } from "vite";
-import { copyFileSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseFrontmatter } from "./src/lib/frontmatter.ts";
 import { SITE } from "./src/site.config.ts";
@@ -87,6 +88,18 @@ function readPosts() {
     .map((f) => ({ slug: f.replace(/\.md$/, ""), raw: readFileSync(resolve(BLOG_DIR, f), "utf8") }));
 }
 
+/** Published posts, newest first. */
+const publishedPosts = () =>
+  readPosts()
+    .map((p) => ({ slug: p.slug, ...parseFrontmatter(p.raw) }))
+    .filter((p) => !p.meta.draft)
+    .sort((a, b) => b.meta.date.localeCompare(a.meta.date));
+
+/** The site's pages (paths under the base path), for the sitemap and the per-page copies of index.html. */
+const PAGES = ["about", "cv", "research", "blog", "games", "games/miner", "live", "support", "privacy", "terms"];
+/** Pages that exist but aren't listed for search engines (the shop while it's closed, the 3D mission). */
+const UNLISTED = ["shop", "mission"];
+
 /**
  * Supplies the blog posts to the app as the module "virtual:blog-posts"
  * (see src/lib/blog.ts), and keeps unpublished writing out of the published
@@ -128,7 +141,15 @@ function spaFallback(): Plugin {
     apply: "build",
     closeBundle() {
       const dist = resolve(import.meta.dirname, "dist");
-      copyFileSync(resolve(dist, "index.html"), resolve(dist, "404.html"));
+      const index = resolve(dist, "index.html");
+      copyFileSync(index, resolve(dist, "404.html"));
+      // A real copy at each page's address too, so /portfolio/cv/ is served
+      // as a normal page (200) instead of through 404.html. Search engines
+      // skip 404s, and link previews (LinkedIn, WhatsApp) show them as broken.
+      for (const page of [...PAGES, ...UNLISTED, ...publishedPosts().map((p) => `blog/${p.slug}`)]) {
+        mkdirSync(resolve(dist, page), { recursive: true });
+        copyFileSync(index, resolve(dist, page, "index.html"));
+      }
     },
   };
 }
@@ -141,14 +162,11 @@ function rssFeed(): Plugin {
     name: "rss-feed",
     apply: "build",
     generateBundle() {
-      const posts = readPosts()
-        .map((p) => ({ slug: p.slug, ...parseFrontmatter(p.raw) }))
-        .filter((p) => !p.meta.draft)
-        .sort((a, b) => b.meta.date.localeCompare(a.meta.date));
+      const posts = publishedPosts();
 
       const items = posts
         .map((p) => {
-          const url = `${SITE.url}blog/${p.slug}`;
+          const url = `${SITE.url}blog/${p.slug}/`;
           return `    <item>
       <title>${escapeXml(p.meta.title)}</title>
       <link>${url}</link>
@@ -159,7 +177,8 @@ function rssFeed(): Plugin {
         })
         .join("\n");
 
-      const pages = ["", "about", "cv", "research", "blog", "games", "games/miner", "live", "support", "privacy", "terms", ...posts.map((p) => `blog/${p.slug}`)];
+      // Trailing slashes: that's the address GitHub Pages serves each page's index.html at, with no redirect.
+      const pages = ["", ...PAGES.map((p) => `${p}/`), ...posts.map((p) => `blog/${p.slug}/`)];
       this.emitFile({
         type: "asset",
         fileName: "sitemap.xml",
