@@ -1,0 +1,687 @@
+/*
+ * Global styles.
+ *
+ * Colour and font tokens live in @theme so Tailwind generates utilities from
+ * them (text-ink, bg-bg-2, border-rule, font-display...). Two themes: night
+ * (the default) and paper for visitors whose OS asks for light. The header
+ * switch overrides either for the current visit only; nothing is stored.
+ *
+ * The look is deliberately box-free: type, hairline rules and the odd
+ * drawing sit straight on the page, and the movement comes from scrolling
+ * (see components/site/ui.tsx).
+ */
+@import "tailwindcss";
+
+@theme {
+  /* Self-hosted via fontsource (see main.tsx); names match fontsource's families. */
+  --font-display: "Archivo Variable", "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", "Newsreader", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Night (default) */
+  --color-bg: #0e0f11;
+  --color-bg-2: #15171a;
+  --color-bg-3: #1d2024;
+  --color-ink: #ebe8e1;
+  --color-ink-2: #a7a39b;
+  --color-ink-3: #86837c;
+  --color-rule: #26282c;
+  --color-rule-2: #3d4045;
+  --color-red: #f04e57;
+  --color-blue: #7aa2ff;
+  --color-green: #5fd38d;
+  --color-amber: #f0b941;
+  --color-paper: #f3f0e8;
+  --color-paper-ink: #1a1b1e;
+}
+
+/* Paper: OS light preference, or the header switch. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="night"]) {
+    --color-bg: #efede7;
+    --color-bg-2: #e7e4dc;
+    --color-bg-3: #dcd8cd;
+    --color-ink: #16171a;
+    --color-ink-2: #4b4a46;
+    --color-ink-3: #64615a;
+    --color-rule: #d3cfc4;
+    --color-rule-2: #aaa59a;
+    --color-red: #bf2a27;
+    --color-blue: #2a55c9;
+    --color-green: #25703f;
+    --color-amber: #8a5a00;
+    --color-paper: #fbfaf6;
+    color-scheme: light;
+  }
+}
+:root[data-theme="paper"] {
+  --color-bg: #efede7;
+  --color-bg-2: #e7e4dc;
+  --color-bg-3: #dcd8cd;
+  --color-ink: #16171a;
+  --color-ink-2: #4b4a46;
+  --color-ink-3: #64615a;
+  --color-rule: #d3cfc4;
+  --color-rule-2: #aaa59a;
+  --color-red: #bf2a27;
+  --color-blue: #2a55c9;
+  --color-green: #25703f;
+  --color-amber: #8a5a00;
+  --color-paper: #fbfaf6;
+  color-scheme: light;
+}
+
+/* The moon mission is always night, whatever the site theme. */
+.force-night {
+  --color-bg: #0e0f11;
+  --color-bg-2: #15171a;
+  --color-bg-3: #1d2024;
+  --color-ink: #ebe8e1;
+  --color-ink-2: #a7a39b;
+  --color-ink-3: #86837c;
+  --color-rule: #26282c;
+  --color-rule-2: #3d4045;
+  --color-red: #f04e57;
+  --color-blue: #7aa2ff;
+  --color-green: #5fd38d;
+  --color-amber: #f0b941;
+  color-scheme: dark;
+}
+
+/*
+ * Base element styles and the component classes below live in cascade
+ * layers, so Tailwind utilities (which sit in the later "utilities" layer)
+ * can always override them, e.g. `btn text-[13px]`.
+ */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-red);
+    color: #fff;
+  }
+
+  /* Visible keyboard focus everywhere (mouse clicks don't show it). */
+  :focus-visible {
+    outline: 2px solid var(--color-blue);
+    outline-offset: 3px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-rule-2);
+  }
+}
+
+@layer components {
+  /* ---------------------------------------------------------------- type */
+
+  /* Small mono metadata (game HUD, map callouts). Used sparingly on the site. */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+
+  /* Wide, tight display type for headings. */
+  .display {
+    font-family: var(--font-display);
+    font-stretch: 118%;
+    font-weight: 620;
+    letter-spacing: -0.025em;
+    line-height: 0.95;
+  }
+
+  .serif {
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+  }
+
+  /* ---------------------------------------------------------------- marks */
+
+  /* Corner marks round a box: only the game's HUD panels still use these. */
+  .crop {
+    position: relative;
+    --crop: var(--color-ink-3);
+    --crop-len: 12px;
+  }
+  .crop::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--crop), var(--crop)) top left / var(--crop-len) 1px no-repeat,
+      linear-gradient(var(--crop), var(--crop)) top left / 1px var(--crop-len) no-repeat,
+      linear-gradient(var(--crop), var(--crop)) top right / var(--crop-len) 1px no-repeat,
+      linear-gradient(var(--crop), var(--crop)) top right / 1px var(--crop-len) no-repeat,
+      linear-gradient(var(--crop), var(--crop)) bottom left / var(--crop-len) 1px no-repeat,
+      linear-gradient(var(--crop), var(--crop)) bottom left / 1px var(--crop-len) no-repeat,
+      linear-gradient(var(--crop), var(--crop)) bottom right / var(--crop-len) 1px no-repeat,
+      linear-gradient(var(--crop), var(--crop)) bottom right / 1px var(--crop-len) no-repeat;
+  }
+
+  /* 45° hatching, as used for cut faces on engineering drawings. */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-ink) 16%, transparent) 0 1px,
+      transparent 1px 7px
+    );
+  }
+
+  /* Dash-dot centreline, the drawing convention for axes of symmetry. */
+  .centreline {
+    stroke-dasharray: 14 3 2 3;
+  }
+
+  /* Dotted leader between a label and its value. */
+  .leader {
+    flex: 1;
+    min-width: 1rem;
+    margin: 0 0.5rem;
+    border-bottom: 1px dotted var(--color-rule-2);
+    transform: translateY(-0.28em);
+  }
+
+  /* An item number in a circle, as on a parts list. */
+  .balloon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    flex-shrink: 0;
+    border: 1px solid var(--color-rule-2);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--color-ink-2);
+  }
+
+  /* Square status lamp (game HUD). */
+  .lamp {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: currentColor;
+    box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent);
+  }
+  .lamp-blink {
+    animation: lamp 2.4s steps(1, end) infinite;
+  }
+  @keyframes lamp {
+    0%, 70% { opacity: 1; }
+    71%, 100% { opacity: 0.25; }
+  }
+
+  /* ---------------------------------------------------------------- links */
+
+  /*
+   * The site's "button": a plain link with a hairline under it. On hover a
+   * red line sweeps in over the hairline and the arrow nudges along.
+   */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0 0.4rem;
+    font-family: var(--font-sans);
+    font-size: 0.97rem;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--color-ink);
+    white-space: nowrap;
+    background-image: linear-gradient(var(--color-red), var(--color-red)), linear-gradient(var(--color-rule-2), var(--color-rule-2));
+    background-size: 0% 2px, 100% 1px;
+    background-position: 0 100%, 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.45s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+  }
+  .btn:hover,
+  .btn:focus-visible,
+  .group:hover .btn {
+    background-size: 100% 2px, 100% 1px;
+  }
+  .arrow {
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .btn:hover .arrow,
+  .group:hover .btn .arrow {
+    transform: translateX(4px);
+  }
+  .btn-red {
+    color: var(--color-red);
+  }
+  .btn-ghost {
+    color: var(--color-ink-2);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    cursor: not-allowed;
+    color: var(--color-ink-3);
+    background-image: linear-gradient(90deg, var(--color-rule-2) 50%, transparent 50%);
+    background-size: 6px 1px;
+    background-repeat: repeat-x;
+  }
+
+  /* Underlined text link; the underline turns red on hover. */
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--color-rule-2);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s ease, color 0.15s ease;
+  }
+  .link:hover {
+    text-decoration-color: var(--color-red);
+  }
+
+  /* Filter buttons and small tags: plain mono text, underlined in red when chosen. */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    color: var(--color-ink-3);
+  }
+  button.tag {
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  button.tag:hover {
+    color: var(--color-ink);
+  }
+  .tag[aria-pressed="true"] {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-red);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  /* ---------------------------------------------------------------- scenery */
+
+  /* A star chart: dots in two tiles of different sizes so the repeat doesn't show. */
+  .starfield {
+    --star: color-mix(in srgb, var(--color-ink) 55%, transparent);
+    --star-dim: color-mix(in srgb, var(--color-ink) 28%, transparent);
+    background-image:
+      radial-gradient(1.2px 1.2px at 7% 12%, var(--star) 50%, transparent 52%),
+      radial-gradient(1px 1px at 23% 61%, var(--star-dim) 50%, transparent 52%),
+      radial-gradient(1.5px 1.5px at 38% 27%, var(--star) 50%, transparent 52%),
+      radial-gradient(1px 1px at 51% 83%, var(--star-dim) 50%, transparent 52%),
+      radial-gradient(1.2px 1.2px at 66% 9%, var(--star-dim) 50%, transparent 52%),
+      radial-gradient(1px 1px at 79% 47%, var(--star) 50%, transparent 52%),
+      radial-gradient(1.6px 1.6px at 91% 71%, var(--star) 50%, transparent 52%),
+      radial-gradient(1px 1px at 14% 93%, var(--star-dim) 50%, transparent 52%),
+      radial-gradient(1px 1px at 33% 4%, var(--star-dim) 50%, transparent 52%),
+      radial-gradient(1.2px 1.2px at 58% 55%, var(--star-dim) 50%, transparent 52%),
+      radial-gradient(1px 1px at 86% 21%, var(--star-dim) 50%, transparent 52%);
+    background-size:
+      430px 430px, 430px 430px, 430px 430px, 430px 430px, 430px 430px, 430px 430px,
+      610px 610px, 610px 610px, 610px 610px, 610px 610px, 610px 610px;
+  }
+
+  /* "Scroll" cue under the hero: a hairline with a bead running down it. */
+  .scroll-cue {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 52px;
+    overflow: hidden;
+    background: var(--color-rule-2);
+  }
+  .scroll-cue::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -40%;
+    width: 100%;
+    height: 40%;
+    background: var(--color-ink);
+    animation: cue 1.9s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  }
+  @keyframes cue {
+    to { top: 100%; }
+  }
+
+  /* The rocket's exhaust on the "How I got here" chart. */
+  .flame {
+    transform-box: fill-box;
+    transform-origin: right center;
+    animation: flame 0.16s steps(2, end) infinite alternate;
+  }
+  @keyframes flame {
+    from { transform: scaleX(0.6); }
+    to { transform: scaleX(1.15); }
+  }
+
+  /*
+   * A printed page (the reading list): real paper colour in both themes,
+   * with a soft shadow so it reads as a sheet lying on the desk.
+   */
+  .sheet {
+    background: var(--color-paper);
+    color: var(--color-paper-ink);
+    box-shadow:
+      0 1px 0 rgba(0, 0, 0, 0.04),
+      0 18px 40px -18px rgba(0, 0, 0, 0.55);
+  }
+
+  /* ---------------------------------------------------------------- moon */
+
+  /*
+   * Moons. NASA's LRO colour map is equirectangular (2:1), so a circle
+   * showing one hemisphere is half a map wide.
+   *  - .moon-shade: the map as the element's own background, positioned by
+   *    script (the scroll-driven moon on the home page), with a shaded limb.
+   *  - .moon-surface: turns by itself. The map sits on a strip four circles
+   *    wide (two copies) that slides with a transform, which the GPU does
+   *    without repainting every frame. The image comes in through --moon.
+   */
+  .moon-shade {
+    background-color: #77736c;
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+  }
+  .moon-surface {
+    position: relative;
+    overflow: hidden;
+    background-color: #77736c;
+    isolation: isolate;
+  }
+  .moon-surface::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 400%;
+    height: 100%;
+    background-image: var(--moon);
+    background-size: 50% 100%;
+    background-repeat: repeat-x;
+    animation: moon-spin 70s linear infinite;
+    will-change: transform;
+  }
+  .moon-shade::after,
+  .moon-surface::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(circle at 34% 30%, transparent 42%, rgba(0, 0, 0, 0.35) 66%, rgba(0, 0, 0, 0.88) 100%);
+    box-shadow: inset 2px 1px 6px rgba(255, 255, 255, 0.12);
+  }
+  @keyframes moon-spin {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ---------------------------------------------------------------- game HUD */
+
+  .hud-box {
+    background: color-mix(in srgb, var(--color-bg) 84%, transparent);
+    border: 1px solid var(--color-rule-2);
+    backdrop-filter: blur(4px);
+  }
+  /* Buttons on the game's instrument panel (the one place boxes belong). */
+  .hud-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--color-ink-2);
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .hud-btn:hover {
+    color: var(--color-ink);
+    border-color: var(--color-ink-3);
+  }
+  .hud-btn.text-red {
+    color: var(--color-red);
+  }
+
+  /* Navigation globe markers (NavGlobe.tsx): filled until found, hollow after; faded round the back. */
+  .nav-beacon circle { fill: var(--color-blue); stroke: var(--color-blue); }
+  .nav-egg circle { fill: #d9b876; stroke: #d9b876; }
+  .nav-poi[data-found="1"] circle { fill: none; stroke-width: 1; }
+  .nav-poi[data-side="back"] { opacity: 0.5; }
+
+  /* ---------------------------------------------------------------- blog */
+
+  .prose-post {
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+    font-size: 1.2rem;
+    line-height: 1.7;
+    color: color-mix(in srgb, var(--color-ink) 88%, var(--color-bg));
+  }
+  .prose-post > * + * { margin-top: 1.1em; }
+  .prose-post > p:first-child::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-stretch: 118%;
+    font-weight: 650;
+    font-size: 3.6em;
+    line-height: 0.8;
+    margin: 0.08em 0.12em 0 0;
+    color: var(--color-red);
+  }
+  .prose-post h2 {
+    margin-top: 2.2em;
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-size: 1.55rem;
+    font-weight: 620;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--color-ink);
+  }
+  .prose-post h3 {
+    margin-top: 1.8em;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .prose-post a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-red);
+    text-underline-offset: 4px;
+  }
+  .prose-post a:hover { color: var(--color-red); }
+  .prose-post strong { color: var(--color-ink); font-weight: 600; }
+  .prose-post ul, .prose-post ol { padding-left: 1.4em; }
+  .prose-post ul { list-style: square; }
+  .prose-post ol { list-style: decimal; }
+  .prose-post li + li { margin-top: 0.4em; }
+  .prose-post li::marker { color: var(--color-red); }
+  .prose-post blockquote {
+    border-left: 2px solid var(--color-red);
+    padding: 0.1em 0 0.1em 1.1em;
+    font-style: italic;
+    color: var(--color-ink-2);
+  }
+  .prose-post code {
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+    background: var(--color-bg-2);
+    padding: 0.1em 0.35em;
+  }
+  .prose-post pre {
+    overflow-x: auto;
+    background: var(--color-bg-2);
+    padding: 1em 1.2em;
+    font-size: 0.85em;
+    line-height: 1.6;
+  }
+  .prose-post pre code { background: none; padding: 0; }
+  .prose-post table { width: 100%; border-collapse: collapse; font-family: var(--font-sans); font-size: 0.82em; }
+  .prose-post th, .prose-post td { border-bottom: 1px solid var(--color-rule); padding: 0.5em 0.6em; text-align: left; }
+  .prose-post th { font-family: var(--font-mono); font-weight: 500; font-size: 0.85em; color: var(--color-ink-2); }
+  .prose-post hr { border-color: var(--color-rule); }
+
+  /* ---------------------------------------------------------------- motion */
+
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  .animate-pulse-soft {
+    animation: pulse-soft 2.6s ease-in-out infinite;
+  }
+
+  /* Marching dashes along a "wire" in the system diagrams. */
+  @keyframes march {
+    to { stroke-dashoffset: -24; }
+  }
+  .wire-live {
+    stroke-dasharray: 4 8;
+    animation: march 1.2s linear infinite;
+  }
+
+  /* LED strip in the sculpture diagram: the pattern slides along the strip. */
+  @keyframes led-chase {
+    to { transform: translateX(var(--chase)); }
+  }
+  .led-chase {
+    animation: led-chase 5s linear infinite;
+  }
+
+  /* Slow rotation for dials and orbit marks (SVG: rotate about the element's own centre). */
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .spin-slow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spin 40s linear infinite;
+  }
+  .spin-orbit {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: spin 9s linear infinite;
+  }
+
+  /* The little arm drawing: shoulder and elbow nodding out of phase. */
+  @keyframes nod-a {
+    0%, 100% { transform: rotate(-14deg); }
+    50% { transform: rotate(10deg); }
+  }
+  @keyframes nod-b {
+    0%, 100% { transform: rotate(18deg); }
+    50% { transform: rotate(-22deg); }
+  }
+  .nod-a,
+  .nod-b {
+    transform-box: view-box;
+    animation: nod-a 4.5s ease-in-out infinite;
+  }
+  .nod-b {
+    animation-name: nod-b;
+  }
+
+  /* Two-frame sprite walk cycle (steps, so it snaps like a real sprite sheet). */
+  @keyframes frame-a {
+    0%, 49.9% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  .sprite-a,
+  .sprite-b {
+    animation: frame-a 0.9s steps(1, end) infinite;
+  }
+  .sprite-b {
+    animation-delay: -0.45s;
+  }
+
+  /* Secret "LED sculpture mode" (ThemeSwitch.tsx): the accent colour steps through the visitors' colours. */
+  @keyframes disco {
+    0%, 100% { --color-red: #f04e57; }
+    33% { --color-red: #7aa2ff; }
+    66% { --color-red: #f0b941; }
+  }
+  :root.disco {
+    animation: disco 1.2s step-end infinite;
+  }
+
+  /* Respect "reduce motion": no blinking, pulsing, spinning, marching or smooth scrolling. */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .animate-pulse-soft,
+    .lamp-blink,
+    .wire-live,
+    .led-chase,
+    .spin-slow,
+    .spin-orbit,
+    .nod-a,
+    .nod-b,
+    .flame,
+    .moon-surface::before,
+    .scroll-cue::after,
+    :root.disco {
+      animation: none;
+    }
+    .sprite-a { animation: none; opacity: 1; }
+    .sprite-b { animation: none; opacity: 0; }
+  }
+}
+
+/*
+ * Printing (the /cv page's "Print or save as PDF", or any page): black on
+ * white whatever the theme, no header, footer or toasts (see print:hidden),
+ * and links printed as plain text. The selector is repeated so it outranks
+ * the theme rules above.
+ */
+@media print {
+  :root:root:root {
+    --color-bg: #fff;
+    --color-bg-2: #fff;
+    --color-ink: #111;
+    --color-ink-2: #333;
+    --color-ink-3: #666;
+    --color-rule: #ccc;
+    --color-rule-2: #999;
+    --color-red: #a3231f;
+    --color-green: #25703f;
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  @page {
+    margin: 14mm 15mm;
+  }
+}

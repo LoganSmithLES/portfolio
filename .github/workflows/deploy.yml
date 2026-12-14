@@ -1,0 +1,52 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # Rebuild twice a week so the live ISS tracker's orbital elements stay fresh.
+  schedule:
+    - cron: "23 4 * * 1,4"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # Vite 8 needs Node 20.19+ / 22.12+
+          cache: npm
+      - run: npm ci
+      # Fail the deploy if any dependency has a known vulnerability.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      # Fetch the station's latest orbital elements (build-time only; never fails the deploy).
+      - run: npm run update:iss
+      - run: npm run build
+      # Fail the deploy if the build sets cookies, stores anything, loads a tracker
+      # or another site, or contains a plain email address (see scripts/privacy-check.mjs).
+      - run: npm run check:privacy
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
